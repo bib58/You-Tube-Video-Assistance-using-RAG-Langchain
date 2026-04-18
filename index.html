@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ask your YouTube videos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;1,300&display=swap"
+    rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --card: #16161f;
+      --border: #2a2a3a;
+      --accent: #ff4d6d;
+      --accent2: #ff8fa3;
+      --gold: #ffd166;
+      --green: #06d6a0;
+      --txt: #e8e8f0;
+      --txt-dim: #6b6b88;
+      --txt-mid: #a0a0c0;
+      --radius: 14px;
+      --mono: 'DM Mono', monospace;
+      --sans: 'Syne', sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--txt);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header {
+      position: relative;
+      z-index: 10;
+      padding: 28px 40px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .logo-icon::after {
+      content: '▶';
+      font-size: 13px;
+      color: #fff;
+      margin-left: 2px;
+    }
+
+    .logo-icon::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, .2), transparent);
+    }
+
+    .logo-text {
+      font-size: 1.3rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--txt);
+    }
+
+    .logo-text span {
+      color: var(--accent);
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--txt-dim);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 99px;
+      letter-spacing: 0.05em;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--txt-dim);
+      transition: background .4s;
+    }
+
+    .status-dot.ready {
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 0;
+      height: calc(100vh - 81px);
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      overflow-y: auto;
+      background: var(--surface);
+    }
+
+    .sidebar-section {
+      padding: 28px 28px 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-label {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--txt-dim);
+      margin-bottom: 16px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap label {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--txt-dim);
+      font-family: var(--mono);
+      margin-bottom: 6px;
+      letter-spacing: 0.04em;
+    }
+
+    input[type="text"],
+    input[type="password"] {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--txt);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      padding: 11px 14px;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    input[type="text"]:focus,
+    input[type="password"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(255, 77, 109, .12);
+    }
+
+    input::placeholder {
+      color: var(--txt-dim);
+    }
+
+    .btn-load {
+      width: 100%;
+      padding: 13px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-family: var(--sans);
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: transform .15s, box-shadow .15s;
+    }
+
+    .btn-load::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, .15), transparent);
+    }
+
+    .btn-load:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(255, 77, 109, .35);
+    }
+
+    .btn-load:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-load:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .progress-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .progress-wrap.show {
+      display: flex;
+    }
+
+    .progress-label {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--txt-dim);
+    }
+
+    .progress-bar-bg {
+      height: 4px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+      border-radius: 99px;
+      width: 0%;
+      transition: width 0.5s ease;
+      animation: shimmer 1.5s infinite;
+    }
+
+    @keyframes shimmer {
+      0% {
+        filter: brightness(1);
+      }
+
+      50% {
+        filter: brightness(1.3);
+      }
+
+      100% {
+        filter: brightness(1);
+      }
+    }
+
+    .stats-card {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-top: 14px;
+      gap: 12px;
+      flex-direction: column;
+    }
+
+    .stats-card.show {
+      display: flex;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-key {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--txt-dim);
+      letter-spacing: 0.04em;
+    }
+
+    .stat-val {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--green);
+      font-weight: 400;
+    }
+
+    .suggestions-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .suggestion-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--txt-mid);
+      font-family: var(--mono);
+      font-size: 0.73rem;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: left;
+      line-height: 1.4;
+      transition: border-color .2s, color .2s, background .2s;
+    }
+
+    .suggestion-btn:hover {
+      border-color: var(--accent);
+      color: var(--txt);
+      background: rgba(255, 77, 109, .06);
+    }
+
+    .chat-area {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      scroll-behavior: smooth;
+    }
+
+    .chat-messages::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .chat-messages::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .chat-messages::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 99px;
+    }
+
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 16px;
+      opacity: 0.5;
+      user-select: none;
+      padding-bottom: 60px;
+    }
+
+    .empty-icon {
+      font-size: 3rem;
+      filter: grayscale(0.3);
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-8px);
+      }
+    }
+
+    .empty-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--txt-mid);
+    }
+
+    .empty-sub {
+      font-size: 0.8rem;
+      font-family: var(--mono);
+      color: var(--txt-dim);
+      line-height: 1.6;
+    }
+
+    .msg {
+      display: flex;
+      gap: 14px;
+      animation: msg-in .3s ease both;
+    }
+
+    @keyframes msg-in {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .msg.user {
+      flex-direction: row-reverse;
+    }
+
+    .msg-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+      font-weight: 700;
+    }
+
+    .msg.user .msg-avatar {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .msg.bot .msg-avatar {
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+
+    .msg-bubble {
+      max-width: 70%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 0.88rem;
+      line-height: 1.65;
+      color: var(--txt);
+      position: relative;
+    }
+
+    .msg.user .msg-bubble {
+      background: rgba(255, 77, 109, .1);
+      border-color: rgba(255, 77, 109, .2);
+      color: var(--txt);
+    }
+
+    .msg-time {
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      color: var(--txt-dim);
+      margin-top: 5px;
+      letter-spacing: 0.04em;
+    }
+
+    .msg.user .msg-time {
+      text-align: right;
+    }
+
+    .typing-dots {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+      padding: 4px 0;
+    }
+
+    .typing-dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--txt-dim);
+      animation: dot-bounce 1.2s infinite both;
+    }
+
+    .typing-dots span:nth-child(2) {
+      animation-delay: .2s;
+    }
+
+    .typing-dots span:nth-child(3) {
+      animation-delay: .4s;
+    }
+
+    @keyframes dot-bounce {
+
+      0%,
+      80%,
+      100% {
+        transform: translateY(0);
+        opacity: .4;
+      }
+
+      40% {
+        transform: translateY(-6px);
+        opacity: 1;
+      }
+    }
+
+    .error-bubble {
+      background: rgba(255, 77, 109, .08);
+      border: 1px solid rgba(255, 77, 109, .25);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--accent2);
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      animation: msg-in .3s ease both;
+      max-width: 70%;
+    }
+
+    .chat-input-bar {
+      border-top: 1px solid var(--border);
+      padding: 20px 40px 24px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-end;
+      background: rgba(10, 10, 15, .8);
+      backdrop-filter: blur(12px);
+    }
+
+    .chat-input-wrap {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: flex;
+      align-items: flex-end;
+      gap: 0;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .chat-input-wrap:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(255, 77, 109, .1);
+    }
+
+    #chat-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--txt);
+      font-family: var(--sans);
+      font-size: 0.9rem;
+      padding: 14px 18px;
+      outline: none;
+      resize: none;
+      max-height: 140px;
+      line-height: 1.5;
+    }
+
+    #chat-input::placeholder {
+      color: var(--txt-dim);
+    }
+
+    .btn-send {
+      width: 44px;
+      height: 44px;
+      margin: 6px 8px 6px 0;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font-size: 1rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform .15s, box-shadow .15s, opacity .15s;
+      flex-shrink: 0;
+    }
+
+    .btn-send:hover:not(:disabled) {
+      transform: scale(1.05);
+      box-shadow: 0 4px 16px rgba(255, 77, 109, .4);
+    }
+
+    .btn-send:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .input-hint {
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: var(--txt-dim);
+      text-align: center;
+      margin-top: 6px;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--txt);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 12px 22px;
+      border-radius: 99px;
+      z-index: 100;
+      transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), opacity .35s;
+      opacity: 0;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    #toast.success {
+      border-color: rgba(6, 214, 160, .4);
+      color: var(--green);
+    }
+
+    #toast.error {
+      border-color: rgba(255, 77, 109, .4);
+      color: var(--accent2);
+    }
+
+    .sidebar::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .sidebar::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .sidebar::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 99px;
+    }
+
+    @media (max-width: 760px) {
+      main {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+      }
+
+      .sidebar {
+        max-height: 300px;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .chat-messages {
+        padding: 20px;
+      }
+
+      .chat-input-bar {
+        padding: 14px 20px 18px;
+      }
+
+      header {
+        padding: 18px 20px;
+      }
+
+      .msg-bubble {
+        max-width: 85%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="logo">
+      <span class="logo-text">Tube<span>Chat</span></span>
+    </div>
+    <div class="status-pill">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">no video loaded</span>
+    </div>
+  </header>
+
+  <main>
+    <aside class="sidebar">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Video Source</div>
+        <div class="input-group">
+          <div class="input-wrap">
+            <label>Google API Key</label>
+            <input type="password" id="api-key" placeholder="AIza..." autocomplete="off" />
+          </div>
+          <div class="input-wrap">
+            <label>YouTube URL or Video ID</label>
+            <input type="text" id="video-id" placeholder="https://youtu.be/..." />
+          </div>
+        </div>
+        <button class="btn-load" id="btn-load" onclick="loadVideo()">
+          ▶ &nbsp; Load &amp; Index Video
+        </button>
+
+        <div class="progress-wrap" id="progress-wrap" style="margin-top:14px;">
+          <div class="progress-label" id="progress-label">Fetching transcript…</div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="stats-card" id="stats-card">
+          <div class="stat-row">
+            <span class="stat-key">VIDEO_ID</span>
+            <span class="stat-val" id="stat-vid">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-key">CHUNKS</span>
+            <span class="stat-val" id="stat-chunks">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-key">MODEL</span>
+            <span class="stat-val">gemini-2.5-flash</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-key">RETRIEVER_K</span>
+            <span class="stat-val">5</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section" id="suggestions-section" style="display:none;">
+        <div class="sidebar-label">Quick Questions</div>
+        <div class="suggestions-list">
+          <button class="suggestion-btn" onclick="sendSuggestion(this)">What is the main topic of this video?</button>
+          <button class="suggestion-btn" onclick="sendSuggestion(this)">Summarize the key points discussed.</button>
+          <button class="suggestion-btn" onclick="sendSuggestion(this)">What conclusions were drawn?</button>
+          <button class="suggestion-btn" onclick="sendSuggestion(this)">Are there any tools or products
+            mentioned?</button>
+        </div>
+      </div>
+
+    </aside>
+
+    <div class="chat-area">
+      <div class="chat-messages" id="chat-messages">
+        <div class="empty-state" id="empty-state">
+          <div class="empty-icon">🎬</div>
+          <div class="empty-title">No video loaded yet</div>
+          <div class="empty-sub">
+            Paste a YouTube URL + your Google API key<br>
+            then click <strong>Load &amp; Index Video</strong> to begin.
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-input-bar">
+        <div style="flex:1; display:flex; flex-direction:column; gap:6px;">
+          <div class="chat-input-wrap">
+            <textarea id="chat-input" rows="1" placeholder="Ask anything about the video…" disabled
+              oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
+            <button class="btn-send" id="btn-send" onclick="sendMessage()" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    const API = 'http://localhost:5000';
+    let videoReady = false;
+    function autoResize(el) {
+      el.style.height = 'auto';
+      el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+    }
+    function handleKey(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    }
+
+    function showToast(msg, type = '') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'show ' + type;
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => { t.className = ''; }, 3200);
+    }
+    function simulateProgress(label) {
+      const wrap = document.getElementById('progress-wrap');
+      const fill = document.getElementById('progress-fill');
+      const lbl = document.getElementById('progress-label');
+      wrap.classList.add('show');
+      lbl.textContent = label;
+      fill.style.width = '0%';
+      let pct = 0;
+      return setInterval(() => {
+        pct = Math.min(pct + Math.random() * 8, 90);
+        fill.style.width = pct + '%';
+      }, 400);
+    }
+
+    function finishProgress() {
+      const wrap = document.getElementById('progress-wrap');
+      const fill = document.getElementById('progress-fill');
+      fill.style.width = '100%';
+      setTimeout(() => { wrap.classList.remove('show'); }, 700);
+    }
+
+    async function loadVideo() {
+      const apiKey = document.getElementById('api-key').value.trim();
+      const videoId = document.getElementById('video-id').value.trim();
+
+      if (!apiKey) { showToast('⚠ Enter your Google API key', 'error'); return; }
+      if (!videoId) { showToast('⚠ Enter a YouTube URL or video ID', 'error'); return; }
+
+      const btn = document.getElementById('btn-load');
+      btn.disabled = true;
+      btn.textContent = 'Loading…';
+
+      const timer = simulateProgress('Fetching transcript…');
+
+      try {
+        const res = await fetch(`${API}/load`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ video_id: videoId, api_key: apiKey }),
+        });
+        const data = await res.json();
+        clearInterval(timer);
+
+        if (!res.ok) {
+          finishProgress();
+          showToast('✕ ' + (data.error || 'Failed to load video'), 'error');
+          btn.disabled = false;
+          btn.textContent = '▶  Load & Index Video';
+          return;
+        }
+
+        finishProgress();
+
+        // Update stats
+        document.getElementById('stat-vid').textContent = data.video_id;
+        document.getElementById('stat-chunks').textContent = data.chunks;
+        document.getElementById('stats-card').classList.add('show');
+
+        // Status pill
+        document.getElementById('status-dot').classList.add('ready');
+        document.getElementById('status-text').textContent = `ready · ${data.video_id}`;
+
+        // Enable chat
+        document.getElementById('chat-input').disabled = false;
+        document.getElementById('btn-send').disabled = false;
+        document.getElementById('suggestions-section').style.display = 'block';
+        videoReady = true;
+
+        // Clear empty state
+        clearEmptyState();
+
+        // Welcome message
+        appendMessage('bot', `✅ Video indexed! I've chunked the transcript into **${data.chunks} segments** and stored them in a FAISS vector store. Ask me anything about the video.`);
+        btn.textContent = '✓ Loaded';
+        showToast('Video loaded successfully!', 'success');
+
+      } catch (err) {
+        clearInterval(timer);
+        finishProgress();
+        showToast('✕ Server unreachable. Is the backend running?', 'error');
+        btn.disabled = false;
+        btn.textContent = '▶  Load & Index Video';
+      }
+    }
+    function clearEmptyState() {
+      const es = document.getElementById('empty-state');
+      if (es) es.remove();
+    }
+
+    async function sendMessage() {
+      const inp = document.getElementById('chat-input');
+      const q = inp.value.trim();
+      if (!q || !videoReady) return;
+
+      inp.value = '';
+      inp.style.height = 'auto';
+      appendMessage('user', q);
+      const typingId = appendTyping();
+
+      document.getElementById('btn-send').disabled = true;
+
+      try {
+        const res = await fetch(`${API}/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q }),
+        });
+        const data = await res.json();
+        removeTyping(typingId);
+
+        if (!res.ok) {
+          appendError(data.error || 'Something went wrong.');
+        } else {
+          appendMessage('bot', data.answer);
+        }
+      } catch (err) {
+        removeTyping(typingId);
+        appendError('Server unreachable. Check if the backend is running.');
+      }
+
+      document.getElementById('btn-send').disabled = false;
+      inp.focus();
+    }
+
+    function sendSuggestion(btn) {
+      if (!videoReady) { showToast('Load a video first!', 'error'); return; }
+      document.getElementById('chat-input').value = btn.textContent;
+      sendMessage();
+    }
+
+    function appendMessage(role, text) {
+      clearEmptyState();
+      const container = document.getElementById('chat-messages');
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+      const div = document.createElement('div');
+      div.className = `msg ${role}`;
+
+      const avatar = role === 'user' ? 'U' : '🤖';
+
+      div.innerHTML = `
+    <div class="msg-avatar">${avatar}</div>
+    <div>
+      <div class="msg-bubble">${formatText(text)}</div>
+      <div class="msg-time">${now}</div>
+    </div>`;
+
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function appendTyping() {
+      const container = document.getElementById('chat-messages');
+      const id = 'typing-' + Date.now();
+      const div = document.createElement('div');
+      div.className = 'msg bot';
+      div.id = id;
+      div.innerHTML = `
+    <div class="msg-avatar">🤖</div>
+    <div>
+      <div class="msg-bubble">
+        <div class="typing-dots"><span></span><span></span><span></span></div>
+      </div>
+    </div>`;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+      return id;
+    }
+
+    function removeTyping(id) {
+      document.getElementById(id)?.remove();
+    }
+
+    function appendError(msg) {
+      const container = document.getElementById('chat-messages');
+      const div = document.createElement('div');
+      div.className = 'error-bubble';
+      div.innerHTML = `<span>⚠</span><span>${escapeHtml(msg)}</span>`;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+    function escapeHtml(t) {
+      return t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function formatText(t) {
+      return escapeHtml(t)
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/\n/g, '<br>');
+    }
+  </script>
+</body>
+
+</html>
